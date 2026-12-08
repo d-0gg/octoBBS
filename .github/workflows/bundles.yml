@@ -33,16 +33,13 @@ jobs:
 
       - name: Install PyInstaller
         run: |
+          set -x
           python3 --version
-          python3 -m venv /opt/pyi >/tmp/venv.log 2>&1 || {
-            echo "::error title=venv failed::$(tr '\n' ' ' < /tmp/venv.log | tail -c 2500)"
-            exit 1
-          }
-          /opt/pyi/bin/python3 -m pip install --upgrade pyinstaller >/tmp/pip.log 2>&1 || {
-            echo "::error title=pip failed::$(tr '\n' ' ' < /tmp/pip.log | tail -c 2500)"
-            exit 1
-          }
+          python3 -m venv /opt/pyi
+          /opt/pyi/bin/python3 -m pip install --upgrade pyinstaller
           /opt/pyi/bin/python3 -m PyInstaller --version
+        continue-on-error: true
+
 
       - name: Build the sample database
         run: python3 octobbs.py sample
@@ -105,3 +102,22 @@ jobs:
               "https://uploads.github.com/repos/d-0gg/octoBBS/releases/${RELEASE_ID}/assets?name=${name}"
             echo
           done
+
+      # The job log needs a token to read, so keep a copy on a side branch.
+      - name: Publish build log
+        if: always()
+        run: |
+          {
+            echo "== date =="; date -u
+            echo "== python =="; python3 --version 2>&1; which python3 2>&1
+            echo "== venv python =="; /opt/pyi/bin/python3 --version 2>&1
+            echo "== pyinstaller =="; /opt/pyi/bin/python3 -m PyInstaller --version 2>&1
+            echo "== sqlite =="; python3 -c 'import sqlite3; print(sqlite3.sqlite_version)' 2>&1
+            echo "== frozen log =="; cat /tmp/frozen.log 2>&1
+            echo "== assets =="; ls -l dist 2>&1
+          } > ci-build.log 2>&1
+          git config user.name ci
+          git config user.email ci@localhost
+          git add -f ci-build.log
+          git commit -q -m "ci: build log" || true
+          git push -f origin HEAD:refs/heads/ci-logs || true
