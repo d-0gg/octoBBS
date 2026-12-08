@@ -3,9 +3,9 @@ name: Build desktop bundles
 # Builds the macOS app and the self-contained Linux folder from the sample
 # database and attaches both files to the v1.0.9 release.
 #
-# The Linux folder is frozen with PyInstaller, so the target machine needs no
-# Python at all. It is built on ubuntu-22.04 (glibc 2.35) so the binary also
-# runs on Debian 12 / Q4OS and anything newer.
+# The Linux folder is frozen with PyInstaller inside debian:bullseye so it uses
+# the distribution Python and SQLite (not the runner's standalone build), and so
+# the binary runs on Debian 11, 12 (Q4OS) and 13 and on Ubuntu 20.04 and newer.
 
 on:
   workflow_dispatch:
@@ -18,14 +18,20 @@ permissions:
 jobs:
   bundles:
     runs-on: ubuntu-22.04
+    container: debian:bullseye-slim
+    env:
+      RELEASE_ID: "474366946"
     steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3 python3-pip zip curl ca-certificates git
+
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
 
       - name: Install PyInstaller
-        run: python3 -m pip install --upgrade pyinstaller
+        run: python3 -m pip install --quiet --upgrade pyinstaller
 
       - name: Build the sample database
         run: python3 octobbs.py sample
@@ -43,6 +49,8 @@ jobs:
 
       - name: Test the frozen Linux folder
         run: |
+          echo '----- database check (plain python) -----'
+          python3 -c "import sqlite3; c = sqlite3.connect('dist/octoBBS-linux/data/sample.db'); print('articles', c.execute('select count(*) from articles').fetchone()[0])"
           cd dist/octoBBS-linux
           set +e
           OCTOBBS_NO_BROWSER=1 ./octobbs.sh --port 8901 >/tmp/frozen.log 2>&1 &
@@ -55,25 +63,34 @@ jobs:
           echo "home=$code"
           echo '----- frozen.log -----'
           cat /tmp/frozen.log
-          echo '----- layout -----'
-          ls -la . | head -20
-          ls -la data | head -10
-          ls -la web | head -10
           if [ "$code" != "200" ]; then
             msg="$(tr '\n' ' ' < /tmp/frozen.log | cut -c1-3000)"
-            ls_out="$(ls -la . | tr '\n' ' ' | cut -c1-800)"
-            echo "::error title=frozen build failed::${msg} || ${ls_out}"
+            echo "::error title=frozen build failed::${msg}"
             exit 1
           fi
           curl -s -o /dev/null -w 'article=%{http_code}\n' http://127.0.0.1:8901/article/Shark
           curl -s -o /dev/null -w 'search=%{http_code}\n' 'http://127.0.0.1:8901/search?q=shark'
           grep -o 'OF [0-9]* DOWNLOADED' /tmp/home.html | head -1
+          echo '----- glibc floor -----'
+          objdump -T octoBBS 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | sort -u -V | tail -3
 
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="$(python3 -c 'import octobbs; print(octobbs.__version__)')"
-          gh release upload v1.0.9 \
-            "dist/octoBBS-${V}-macos.zip" \
-            "dist/octoBBS-linux-${V}.tar.gz" --clobber
+          for file in "dist/octoBBS-${V}-macos.zip" "dist/octoBBS-linux-${V}.tar.gz"; do
+            name="$(basename "$file")"
+            case "$name" in
+              *.zip) type="application/zip" ;;
+              *) type="application/gzip" ;;
+            esac
+            echo "uploading $name"
+            curl -sS --fail-with-body -X POST \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              -H "Content-Type: ${type}" \
+              --data-binary "@${file}" \
+              "https://uploads.github.com/repos/d-0gg/octoBBS/releases/${RELEASE_ID}/assets?name=${name}"
+            echo
+          done
