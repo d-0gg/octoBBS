@@ -111,23 +111,28 @@ jobs:
             echo
           done
 
-      # The job log needs a token to read, so keep a copy on a side branch.
+      # The job log needs a token to read, so put a copy on the release and
+      # delete it once the build is known good.
       - name: Publish build log
         if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           {
             echo "== date =="; date -u
-            echo "== python =="; python3 --version 2>&1; which python3 2>&1
+            echo "== python =="; python3 --version 2>&1; command -v python3 2>&1
             echo "== venv python =="; /opt/pyi/bin/python3 --version 2>&1
             echo "== pyinstaller =="; /opt/pyi/bin/python3 -m PyInstaller --version 2>&1
             echo "== sqlite =="; python3 -c 'import sqlite3; print(sqlite3.sqlite_version)' 2>&1
+            echo "== venv log =="; tail -20 /tmp/venv.log 2>&1
+            echo "== pip log =="; tail -40 /tmp/pip.log 2>&1
+            echo "== freeze log =="; tail -40 /tmp/freeze.log 2>&1
             echo "== frozen log =="; cat /tmp/frozen.log 2>&1
             echo "== assets =="; ls -l dist 2>&1
           } > ci-build.log 2>&1
-          git config user.name ci
-          git config user.email ci@localhost
-          git add -f ci-build.log
-          git commit -q -m "ci: build log" || true
-          if ! git push -f origin HEAD:refs/heads/ci-logs 2>/tmp/push.log; then
-            echo "::error title=ci log push failed::$(tr '\n' ' ' < /tmp/push.log | tail -c 1500)"
-          fi
+          curl -sS --fail-with-body -X POST \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Content-Type: text/plain" \
+            --data-binary @ci-build.log \
+            "https://uploads.github.com/repos/d-0gg/octoBBS/releases/${RELEASE_ID}/assets?name=ci-build.log" \
+            || echo '::error title=log upload failed::could not attach ci-build.log'
