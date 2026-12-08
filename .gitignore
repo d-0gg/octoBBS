@@ -1,0 +1,31 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+*.log
+
+# Generated local databases and import artifacts
+data/*.db
+data/*.db-*
+data/*.building
+data/dumps/
+data/media/
+data/import-plan.json
+data/scope-report.json
+data/scope-work.sqlite*
+data/*.part
+
+# Editor and workspace leftovers
+.freebuff/
+.cloud-attachments/
+
+# No secrets are needed at runtime; keep any local overrides out of git
+.env
+.env.*
+!.env.example
+
+# Obsolete frontend/build outputs, kept out if a checkout still has them
+node_modules/
+dist/
+dist-smoke/
+*.zip
+.wrangler/

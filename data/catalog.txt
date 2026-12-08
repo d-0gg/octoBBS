@@ -1,0 +1,51 @@
+# octoBBS catalogue: one English Wikipedia article title per line.
+# Blank lines and lines starting with # are ignored.
+# Nothing here is downloaded until you ask, one title at a time:
+#     python3 octobbs.py fetch "Ocean sunfish"
+#     python3 octobbs.py fetch --next          (first title not downloaded yet)
+
+Algae
+Blue whale
+Zebrafish
+Atlantic cod
+Antarctic krill
+Shark
+Great white shark
+Coelacanth
+Diatom
+Coral
+Manta ray
+Hagfish
+Seahorse
+Kelp
+Amazon river dolphin
+Clownfish
+Emperor penguin
+Starfish
+Seagrass
+Piranha
+Ocean sunfish
+Murray cod
+Common bottlenose dolphin
+Giant tube worm
+Sea otter
+Atlantic bluefin tuna
+Arapaima
+Sargassum
+Oarfish
+Giant clam
+Green sea turtle
+Fish
+European perch
+Giant Pacific octopus
+Halophila ovalis
+Posidonia oceanica
+Moon jelly
+Sea anemone
+Anglerfish
+Red algae
+Zostera marina
+Electric eel
+Barreleye
+Vampire squid
+Gulper eel

@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "name": "English Wikipedia fish and marine life",
+  "description": "Fish (marine and freshwater), other marine animals, algae and seagrasses, selected by a documented category traversal of the English Wikipedia pages-articles dump.",
+  "roots": [
+    "Fish",
+    "Actinopterygii",
+    "Chondrichthyes",
+    "Sarcopterygii",
+    "Agnatha",
+    "Marine fish",
+    "Freshwater fish",
+    "Marine animals",
+    "Marine vertebrates",
+    "Marine invertebrates",
+    "Marine mammals",
+    "Seabirds",
+    "Marine reptiles",
+    "Algae",
+    "Seaweeds",
+    "Seagrasses"
+  ],
+  "root_notes": {
+    "Fish": "Parent tree for fish taxa and anatomy.",
+    "Actinopterygii": "Ray-finned fishes.",
+    "Chondrichthyes": "Sharks, rays, skates and chimaeras.",
+    "Sarcopterygii": "Lobe-finned fishes, including coelacanths and lungfishes.",
+    "Agnatha": "Jawless fishes: hagfishes and lampreys.",
+    "Marine fish": "Saltwater fish categories.",
+    "Freshwater fish": "Freshwater fish categories; both habitats are in scope.",
+    "Marine animals": "Other marine animals, including invertebrates, mammals and reptiles.",
+    "Marine vertebrates": "Marine fish, mammals, reptiles and seabirds.",
+    "Marine invertebrates": "Molluscs, crustaceans, cnidarians, echinoderms and minor phyla.",
+    "Marine mammals": "Whales, dolphins, seals, sea otters and sirenians.",
+    "Seabirds": "Birds that feed at sea or nest on coasts.",
+    "Marine reptiles": "Sea turtles, sea snakes and marine iguanas.",
+    "Algae": "Algae, including freshwater and marine groups.",
+    "Seaweeds": "Macroalgae, including kelps.",
+    "Seagrasses": "Flowering marine plants."
+  },
+  "include_namespaces": [0],
+  "max_depth": 12,
+  "max_articles": 150000,
+  "exclude_category_patterns": [
+    "^fish by (country|continent|region|sea|ocean|year|location)",
+    "^fish of the (atlantic|pacific|indian|arctic|southern) ocean",
+    "^fishkeeping",
+    "^aquariums?$",
+    "^aquaculture",
+    "^fisheries",
+    "^fishing",
+    "^commercial fishing",
+    "^fish as food",
+    "^seafood",
+    "^fish dishes",
+    "^cuisine",
+    "^edible fish",
+    "^fish markets?",
+    "^fish processing",
+    "^people$",
+    "^zoologists$",
+    "^ichthyologists$",
+    "^marine biologists$",
+    "^organizations$",
+    "^museums$",
+    "^lists? of",
+    "^images?$",
+    "^media$",
+    "^templates?$",
+    "^wikipedia",
+    "^portal$",
+    "^categories$",
+    "^stubs$",
+    "^taxa named by",
+    "^species described in",
+    "^animals described in",
+    "^fish common names"
+  ],
+  "exclude_title_patterns": [
+    "^list of ",
+    "^lists of ",
+    "^index of ",
+    "^outline of ",
+    "^timeline of ",
+    "^glossary of ",
+    "^bibliography of ",
+    "^category:",
+    "^template:",
+    "^file:",
+    "^portal:",
+    "^wikipedia:",
+    "^draft:",
+    "^module:"
+  ],
+  "disambiguation_markers": [
+    "{{disambiguation",
+    "{{hndis",
+    "{{geodis",
+    "{{dab",
+    "{{set index article",
+    "__DISAMBIG__"
+  ],
+  "reference_counts": [
+    {
+      "source": "WikiProject Fishes",
+      "count": 33888,
+      "unit": "articles",
+      "date": "2021-10-31",
+      "url": "https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Fishes"
+    },
+    {
+      "source": "Category:WikiProject Fishes articles",
+      "count": 44905,
+      "unit": "pages (including talk and maintenance pages)",
+      "date": "2026-12-08",
+      "url": "https://en.wikipedia.org/wiki/Category:WikiProject_Fishes_articles"
+    },
+    {
+      "source": "WikiProject Marine life",
+      "count": 10332,
+      "unit": "articles",
+      "date": "2021-10-31",
+      "url": "https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Marine_life"
+    },
+    {
+      "source": "Category:WikiProject Algae articles",
+      "count": 5951,
+      "unit": "pages (including talk pages)",
+      "date": "2026-12-08",
+      "url": "https://en.wikipedia.org/wiki/Category:WikiProject_Algae_articles"
+    },
+    {
+      "source": "Wikipedia:WikiProject Cephalopods",
+      "count": 1091,
+      "unit": "articles",
+      "date": "2026-12-08",
+      "url": "https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Directory/Science,_technology,_and_engineering_WikiProjects"
+    }
+  ],
+  "estimated_articles": {
+    "low": 45000,
+    "high": 60000,
+    "method": "Published WikiProject counts, minus overlap between the fish, marine-life, algae and seagrass trees. The exact count is printed after the dump's scope pass, before article text is imported."
+  },
+  "estimated_disk": {
+    "temp_scope_db_low": 2684354560,
+    "temp_scope_db_high": 4294967296,
+    "text_db_per_article_low": 30000,
+    "text_db_per_article_high": 55000,
+    "image_bytes_average": 122880,
+    "note": "Peak includes the downloaded dump, the temporary category database, the final text/FTS database and optional images. The dump and temporary database can be deleted after a successful import. VACUUM needs free space during finalisation."
+  },
+  "image_policy": {
+    "default": "free",
+    "max_images": 20000,
+    "thumbnail_width": 640,
+    "allowed": "CC0, public domain, CC BY and CC BY-SA",
+    "rejected": "non-free, fair use, CC BY-NC and CC BY-ND",
+    "requires": "a named author or attribution and a licence URL, plus a stored credit and source file page"
+  },
+  "dump": {
+    "url": "https://dumps.wikimedia.org/enwiki/latest/enwiki-latest-pages-articles.xml.bz2",
+    "bytes": 26008885529,
+    "as_of": "2026-12-03",
+    "last_modified": "Thu, 03 Dec 2026 20:05:04 GMT",
+    "note": "Size read from the Wikimedia dump server with a HEAD request on 2026-12-08. The importer re-checks it during plan."
+  }
+}
