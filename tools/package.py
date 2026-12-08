@@ -72,6 +72,10 @@ Keywords=fish;marine;encyclopedia;offline;
 
 ICON_SIZES = (16, 32, 64, 128, 256, 512)
 
+# Built from web/mascot.png with sips and iconutil. Used as-is when the macOS
+# icon tools are absent, so the bundle can also be built on Linux.
+PRESET_ICNS = ROOT / "web" / "octobbs.icns"
+
 
 def human(value: float) -> str:
     for unit in ("B", "KiB", "MiB", "GiB"):
@@ -114,7 +118,10 @@ def make_icns(png: Path, destination: Path) -> bool:
     sips = shutil.which("sips")
     iconutil = shutil.which("iconutil")
     if not (sips and iconutil):
-        return False
+        if not PRESET_ICNS.exists():
+            return False
+        shutil.copy2(PRESET_ICNS, destination)
+        return True
     iconset = destination.parent / "octobbs.iconset"
     if iconset.exists():
         shutil.rmtree(iconset)

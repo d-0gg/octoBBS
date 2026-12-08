@@ -1,8 +1,8 @@
 name: Build desktop bundles
 
 # Builds the macOS app and the Linux folder from the sample database and attaches
-# both files to the v1.0.9 release. Built on the runners because the release
-# assets are uploaded with the workflow token.
+# both files to the v1.0.9 release. The bundles are plain Python plus data, so
+# one Linux runner can build both: the app icon comes from web/octobbs.icns.
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 jobs:
-  linux:
+  bundles:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,27 +22,17 @@ jobs:
           python-version: "3.12"
       - name: Build the sample database
         run: python3 octobbs.py sample
-      - name: Package the Linux folder
-        run: python3 tools/package.py --db data/sample.db --smoke --only linux
+      - name: Package both bundles
+        run: python3 tools/package.py --db data/sample.db --smoke
+      - name: Zip the macOS app
+        run: |
+          V="$(python3 -c 'import octobbs; print(octobbs.__version__)')"
+          cd dist && zip -qry "octoBBS-${V}-macos.zip" octoBBS.app
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload v1.0.9 dist/octoBBS-linux-1.0.9.tar.gz --clobber
-
-  macos:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Build the sample database
-        run: python3 octobbs.py sample
-      - name: Package the macOS app
-        run: python3 tools/package.py --db data/sample.db --smoke --only mac
-      - name: Zip the app
-        run: cd dist && ditto -c -k --keepParent octoBBS.app octoBBS-1.0.9-macos.zip
-      - name: Attach to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload v1.0.9 dist/octoBBS-1.0.9-macos.zip --clobber
+        run: |
+          V="$(python3 -c 'import octobbs; print(octobbs.__version__)')"
+          gh release upload v1.0.9 \
+            "dist/octoBBS-${V}-macos.zip" \
+            "dist/octoBBS-linux-${V}.tar.gz" --clobber
