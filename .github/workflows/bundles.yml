@@ -44,20 +44,30 @@ jobs:
       - name: Test the frozen Linux folder
         run: |
           cd dist/octoBBS-linux
+          set +e
           OCTOBBS_NO_BROWSER=1 ./octobbs.sh --port 8901 >/tmp/frozen.log 2>&1 &
           code=000
-          for i in $(seq 1 30); do
+          for i in $(seq 1 20); do
             sleep 1
             code="$(curl -s -o /tmp/home.html -w '%{http_code}' http://127.0.0.1:8901/ || true)"
             [ "$code" = "200" ] && break
           done
           echo "home=$code"
+          echo '----- frozen.log -----'
           cat /tmp/frozen.log
-          test "$code" = "200"
+          echo '----- layout -----'
+          ls -la . | head -20
+          ls -la data | head -10
+          ls -la web | head -10
+          if [ "$code" != "200" ]; then
+            msg="$(tr '\n' ' ' < /tmp/frozen.log | cut -c1-3000)"
+            ls_out="$(ls -la . | tr '\n' ' ' | cut -c1-800)"
+            echo "::error title=frozen build failed::${msg} || ${ls_out}"
+            exit 1
+          fi
           curl -s -o /dev/null -w 'article=%{http_code}\n' http://127.0.0.1:8901/article/Shark
           curl -s -o /dev/null -w 'search=%{http_code}\n' 'http://127.0.0.1:8901/search?q=shark'
           grep -o 'OF [0-9]* DOWNLOADED' /tmp/home.html | head -1
-          ldd dist/octoBBS-linux/octoBBS 2>/dev/null | head -5 || true
 
       - name: Attach to the release
         env:
