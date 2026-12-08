@@ -53,7 +53,12 @@ jobs:
           cd dist && zip -qry "octoBBS-${V}-macos.zip" octoBBS.app
 
       - name: Freeze the Linux folder
-        run: /opt/pyi/bin/python3 tools/freeze_linux.py --db data/sample.db --out dist
+        run: |
+          if ! /opt/pyi/bin/python3 tools/freeze_linux.py --db data/sample.db --out dist >/tmp/freeze.log 2>&1; then
+            echo "::error title=freeze failed::$(tr '\n' ' ' < /tmp/freeze.log | tail -c 2800)"
+            exit 1
+          fi
+          tail -3 /tmp/freeze.log
 
       - name: Test the frozen Linux folder
         run: |
@@ -120,4 +125,6 @@ jobs:
           git config user.email ci@localhost
           git add -f ci-build.log
           git commit -q -m "ci: build log" || true
-          git push -f origin HEAD:refs/heads/ci-logs || true
+          if ! git push -f origin HEAD:refs/heads/ci-logs 2>/tmp/push.log; then
+            echo "::error title=ci log push failed::$(tr '\n' ' ' < /tmp/push.log | tail -c 1500)"
+          fi
