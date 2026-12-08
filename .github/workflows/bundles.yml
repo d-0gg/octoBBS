@@ -3,9 +3,10 @@ name: Build desktop bundles
 # Builds the macOS app and the self-contained Linux folder from the sample
 # database and attaches both files to the v1.0.9 release.
 #
-# The Linux folder is frozen with PyInstaller inside debian:bullseye so it uses
+# The Linux folder is frozen with PyInstaller inside debian:bookworm so it uses
 # the distribution Python and SQLite (not the runner's standalone build), and so
-# the binary runs on Debian 11, 12 (Q4OS) and 13 and on Ubuntu 20.04 and newer.
+# the binary runs on Debian 12 (the base of Q4OS) and 13 and on Ubuntu 23.04 and
+# newer. Debian 11 and Ubuntu 22.04 are older than that and need the source.
 
 on:
   workflow_dispatch:
@@ -18,7 +19,7 @@ permissions:
 jobs:
   bundles:
     runs-on: ubuntu-22.04
-    container: debian:bullseye-slim
+    container: debian:bookworm-slim
     env:
       RELEASE_ID: "474366946"
     steps:
