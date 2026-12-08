@@ -7,7 +7,11 @@ import argparse
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+if getattr(sys, "frozen", False):
+    # PyInstaller build: the code, web assets and database sit beside the program.
+    ROOT = Path(sys._MEIPASS)
+else:
+    ROOT = Path(__file__).resolve().parent
 
 from octobbs import __version__  # noqa: E402
 from octobbs.server import serve  # noqa: E402

@@ -1,8 +1,11 @@
 name: Build desktop bundles
 
-# Builds the macOS app and the Linux folder from the sample database and attaches
-# both files to the v1.0.9 release. The bundles are plain Python plus data, so
-# one Linux runner can build both: the app icon comes from web/octobbs.icns.
+# Builds the macOS app and the self-contained Linux folder from the sample
+# database and attaches both files to the v1.0.9 release.
+#
+# The Linux folder is frozen with PyInstaller, so the target machine needs no
+# Python at all. It is built on ubuntu-22.04 (glibc 2.35) so the binary also
+# runs on Debian 12 / Q4OS and anything newer.
 
 on:
   workflow_dispatch:
@@ -14,20 +17,48 @@ permissions:
 
 jobs:
   bundles:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Install PyInstaller
+        run: python3 -m pip install --upgrade pyinstaller
+
       - name: Build the sample database
         run: python3 octobbs.py sample
-      - name: Package both bundles
-        run: python3 tools/package.py --db data/sample.db --smoke
+
+      - name: Package the macOS app
+        run: python3 tools/package.py --db data/sample.db --smoke --only mac
+
       - name: Zip the macOS app
         run: |
           V="$(python3 -c 'import octobbs; print(octobbs.__version__)')"
           cd dist && zip -qry "octoBBS-${V}-macos.zip" octoBBS.app
+
+      - name: Freeze the Linux folder
+        run: python3 tools/freeze_linux.py --db data/sample.db --out dist
+
+      - name: Test the frozen Linux folder
+        run: |
+          cd dist/octoBBS-linux
+          OCTOBBS_NO_BROWSER=1 ./octobbs.sh --port 8901 >/tmp/frozen.log 2>&1 &
+          code=000
+          for i in $(seq 1 30); do
+            sleep 1
+            code="$(curl -s -o /tmp/home.html -w '%{http_code}' http://127.0.0.1:8901/ || true)"
+            [ "$code" = "200" ] && break
+          done
+          echo "home=$code"
+          cat /tmp/frozen.log
+          test "$code" = "200"
+          curl -s -o /dev/null -w 'article=%{http_code}\n' http://127.0.0.1:8901/article/Shark
+          curl -s -o /dev/null -w 'search=%{http_code}\n' 'http://127.0.0.1:8901/search?q=shark'
+          grep -o 'OF [0-9]* DOWNLOADED' /tmp/home.html | head -1
+          ldd dist/octoBBS-linux/octoBBS 2>/dev/null | head -5 || true
+
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
