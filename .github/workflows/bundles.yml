@@ -1,12 +1,8 @@
 name: Build desktop bundles
 
-# Builds the macOS app and the self-contained Linux folder from the sample
-# database and attaches both files to the v1.0.9 release.
-#
-# The Linux folder is frozen with PyInstaller inside debian:bookworm so it uses
-# the distribution Python and SQLite (not the runner's standalone build), and so
-# the binary runs on Debian 12 (the base of Q4OS) and 13 and on Ubuntu 23.04 and
-# newer. Debian 11 and Ubuntu 22.04 are older than that and need the source.
+# Builds the macOS app and the Linux folder from the sample database and attaches
+# both files to the v1.0.9 release. The bundles are plain Python plus data, so
+# one Linux runner can build both: the app icon comes from web/octobbs.icns.
 
 on:
   workflow_dispatch:
@@ -19,57 +15,29 @@ permissions:
 jobs:
   bundles:
     runs-on: ubuntu-22.04
-    container: debian:bookworm-slim
     env:
       RELEASE_ID: "474366946"
     steps:
-      - name: Install build tools
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends \
-            python3 python3-venv zip curl ca-certificates git
-
       - uses: actions/checkout@v4
-
-      - name: Install PyInstaller
-        run: |
-          python3 -m venv /opt/pyi >/tmp/venv.log 2>&1 || {
-            echo "::error title=venv failed::$(tr '\n' ' ' < /tmp/venv.log | tail -c 2000)"
-            exit 1
-          }
-          /opt/pyi/bin/python3 -m pip install --upgrade pyinstaller >/tmp/pip.log 2>&1 || {
-            echo "::error title=pip failed::$(tr '\n' ' ' < /tmp/pip.log | tail -c 2000)"
-            exit 1
-          }
-          /opt/pyi/bin/python3 -m PyInstaller --version
-
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
       - name: Build the sample database
         run: python3 octobbs.py sample
 
-      - name: Package the macOS app
-        run: python3 tools/package.py --db data/sample.db --smoke --only mac
+      - name: Package both bundles
+        run: python3 tools/package.py --db data/sample.db --smoke
 
       - name: Zip the macOS app
         run: |
           V="$(python3 -c 'import octobbs; print(octobbs.__version__)')"
           cd dist && zip -qry "octoBBS-${V}-macos.zip" octoBBS.app
 
-      - name: Freeze the Linux folder
+      - name: Test the Linux folder
         run: |
-          if ! /opt/pyi/bin/python3 tools/freeze_linux.py --db data/sample.db --out dist >/tmp/freeze.log 2>&1; then
-            echo "::error title=freeze failed::$(tr '\n' ' ' < /tmp/freeze.log | tail -c 2800)"
-            exit 1
-          fi
-          tail -3 /tmp/freeze.log
-
-      - name: Test the frozen Linux folder
-        run: |
-          echo '----- database check (plain python) -----'
-          python3 -c "import sqlite3; c = sqlite3.connect('dist/octoBBS-linux/data/sample.db'); print('articles', c.execute('select count(*) from articles').fetchone()[0])"
           cd dist/octoBBS-linux
-          set +e
-          OCTOBBS_NO_BROWSER=1 ./octobbs.sh --port 8901 >/tmp/frozen.log 2>&1 &
+          OCTOBBS_NO_BROWSER=1 ./octobbs.sh --port 8901 >/tmp/linux.log 2>&1 &
           code=000
           for i in $(seq 1 20); do
             sleep 1
@@ -77,18 +45,13 @@ jobs:
             [ "$code" = "200" ] && break
           done
           echo "home=$code"
-          echo '----- frozen.log -----'
-          cat /tmp/frozen.log
+          cat /tmp/linux.log
           if [ "$code" != "200" ]; then
-            msg="$(tr '\n' ' ' < /tmp/frozen.log | cut -c1-3000)"
-            echo "::error title=frozen build failed::${msg}"
+            echo "::error title=linux build failed::$(tr '\n' ' ' < /tmp/linux.log | tail -c 2500)"
             exit 1
           fi
           curl -s -o /dev/null -w 'article=%{http_code}\n' http://127.0.0.1:8901/article/Shark
-          curl -s -o /dev/null -w 'search=%{http_code}\n' 'http://127.0.0.1:8901/search?q=shark'
           grep -o 'OF [0-9]* DOWNLOADED' /tmp/home.html | head -1
-          echo '----- glibc floor -----'
-          objdump -T octoBBS 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | sort -u -V | tail -3
 
       - name: Attach to the release
         env:
@@ -110,29 +73,3 @@ jobs:
               "https://uploads.github.com/repos/d-0gg/octoBBS/releases/${RELEASE_ID}/assets?name=${name}"
             echo
           done
-
-      # The job log needs a token to read, so put a copy on the release and
-      # delete it once the build is known good.
-      - name: Publish build log
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          {
-            echo "== date =="; date -u
-            echo "== python =="; python3 --version 2>&1; command -v python3 2>&1
-            echo "== venv python =="; /opt/pyi/bin/python3 --version 2>&1
-            echo "== pyinstaller =="; /opt/pyi/bin/python3 -m PyInstaller --version 2>&1
-            echo "== sqlite =="; python3 -c 'import sqlite3; print(sqlite3.sqlite_version)' 2>&1
-            echo "== venv log =="; tail -20 /tmp/venv.log 2>&1
-            echo "== pip log =="; tail -40 /tmp/pip.log 2>&1
-            echo "== freeze log =="; tail -40 /tmp/freeze.log 2>&1
-            echo "== frozen log =="; cat /tmp/frozen.log 2>&1
-            echo "== assets =="; ls -l dist 2>&1
-          } > ci-build.log 2>&1
-          curl -sS --fail-with-body -X POST \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            -H "Content-Type: text/plain" \
-            --data-binary @ci-build.log \
-            "https://uploads.github.com/repos/d-0gg/octoBBS/releases/${RELEASE_ID}/assets?name=ci-build.log" \
-            || echo '::error title=log upload failed::could not attach ci-build.log'

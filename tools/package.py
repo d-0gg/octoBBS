@@ -49,13 +49,40 @@ exec /usr/bin/env python3 "$APP/octobbs.py" "${args[@]}" "$@" >>"$LOG" 2>&1
 
 LINUX_LAUNCHER = """#!/usr/bin/env bash
 # octoBBS launcher: serves the bundled edition on loopback and opens a browser.
-set -euo pipefail
+# Prints what is missing instead of failing with no message.
+set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-args=(serve --open)
-if [ -n "${OCTOBBS_NO_BROWSER:-}" ]; then
-  args=(serve)
+cd "$HERE"
+
+give_up() {
+  printf '%s\n' "$@"
+  exit 1
+}
+
+if command -v python3 >/dev/null 2>&1; then
+  PY=python3
+elif command -v python >/dev/null 2>&1; then
+  PY=python
+else
+  give_up \
+    "octoBBS needs Python 3, and this computer has no python3 command." \
+    "Install it once, then run this script again:" \
+    "    sudo apt install python3"
 fi
-exec python3 "$HERE/octobbs.py" "${args[@]}" "$@"
+
+if ! "$PY" -c 'import sqlite3; sqlite3.connect(":memory:").execute("create virtual table t using fts5(x)")' >/dev/null 2>&1; then
+  give_up \
+    "octoBBS could not use the SQLite full-text search in $PY" \
+    "($(command -v "$PY"))." \
+    "On Debian or Q4OS try:  sudo apt install python3 libsqlite3-0"
+fi
+
+args=(serve)
+if [ -z "${OCTOBBS_NO_BROWSER:-}" ]; then
+  args=(serve --open)
+fi
+printf 'octoBBS: http://127.0.0.1:8723/   (Ctrl+C stops it)\n'
+exec "$PY" "$HERE/octobbs.py" "${args[@]}" "$@"
 """
 
 DESKTOP_ENTRY = """[Desktop Entry]
@@ -202,9 +229,12 @@ def build_linux(stage: Path, out: Path, edition: dict[str, str], png: Path) -> P
     (folder / "INSTALL.txt").write_text(
         "octoBBS (Linux)\n"
         "================\n\n"
-        "Requirements: Python 3.9+ built with SQLite FTS5 (the stock packages on\n"
-        "Debian, Ubuntu and Q4OS have it). No other dependencies, no network.\n\n"
+        "Requirements: Python 3.9+ built with SQLite FTS5. No other dependencies,\n"
+        "no network. If python3 is missing, install it once:\n"
+        "    sudo apt install python3 libsqlite3-0\n\n"
         "Run:      ./octobbs.sh\n"
+        "          (if the file manager will not start it, run it in a terminal:\n"
+        "           chmod +x octobbs.sh; ./octobbs.sh)\n"
         "Install:  copy this folder anywhere, then\n"
         "          cp octobbs.desktop ~/.local/share/applications/\n"
         "          cp octobbs.png ~/.local/share/icons/\n"

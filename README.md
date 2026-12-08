@@ -364,9 +364,9 @@ Build a macOS `.app` and a portable Linux folder from a finished database:
 python3 tools/package.py --db data/octobbs.db
 ```
 
-Both bundles carry their own copy of the code, `web/` and the database. The
-macOS app needs Python 3 with SQLite FTS5 (present on macOS with the Command
-Line Tools); the frozen Linux folder needs no Python. Outputs land in `dist/`:
+Both bundles carry their own copy of the code, `web/` and the database, so they
+need nothing but Python 3.9+ with SQLite FTS5. `octobbs.sh` checks for both and
+prints the `apt` line to run when one is missing. Outputs land in `dist/`:
 
 - `dist/octoBBS.app` — double-click on macOS. It serves on 127.0.0.1:8723 and
   opens a browser; logs go to `~/Library/Logs/octoBBS.log`.
@@ -375,19 +375,18 @@ Line Tools); the frozen Linux folder needs no Python. Outputs land in `dist/`:
   `INSTALL.txt` in the folder). Copy the folder anywhere; the launcher finds
   its own data.
 
-To make a Linux folder that needs no Python on the target machine, freeze it
-with PyInstaller on a Linux host:
+`tools/freeze_linux.py` is an optional extra: it packs the same folder with
+PyInstaller so the target machine needs no Python at all.
 
 ```sh
 python3 -m pip install pyinstaller
 python3 tools/freeze_linux.py --db data/octobbs.db --out dist
 ```
 
-That folder carries its own interpreter, so `./octobbs.sh` works on a stock
-Debian, Q4OS or Ubuntu install with no packages added. PyInstaller does not
-cross-compile: build it on Linux, and use an older distribution (ubuntu-22.04
-or Debian 12) so the binary also runs on newer ones. The workflow in
-`.github/workflows/bundles.yml` does this and tests the result.
+PyInstaller does not cross-compile, so run it on Linux. Use a Debian or Ubuntu
+release at least as old as the target machine. This path is **not tested**: a
+first attempt from a GitHub runner loaded two different SQLite libraries and
+the result failed with `disk I/O error` when it opened the database.
 
 The tool refuses a database whose edition is `sample`, so a release cannot ship
 the sample by accident. `--smoke --out dist-smoke` overrides that for a layout
