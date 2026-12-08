@@ -33,12 +33,15 @@ jobs:
 
       - name: Install PyInstaller
         run: |
-          set -x
-          python3 --version
-          python3 -m venv /opt/pyi
-          /opt/pyi/bin/python3 -m pip install --upgrade pyinstaller
+          python3 -m venv /opt/pyi >/tmp/venv.log 2>&1 || {
+            echo "::error title=venv failed::$(tr '\n' ' ' < /tmp/venv.log | tail -c 2000)"
+            exit 1
+          }
+          /opt/pyi/bin/python3 -m pip install --upgrade pyinstaller >/tmp/pip.log 2>&1 || {
+            echo "::error title=pip failed::$(tr '\n' ' ' < /tmp/pip.log | tail -c 2000)"
+            exit 1
+          }
           /opt/pyi/bin/python3 -m PyInstaller --version
-        continue-on-error: true
 
 
       - name: Build the sample database
