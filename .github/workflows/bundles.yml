@@ -123,7 +123,7 @@ jobs:
           ls -l dist/octoBBS-windows | head -20
           ls -l dist/octoBBS-windows/data 2>&1 | head -10
           echo '--- which form opens the bundled database ---'
-          python - <<'PY'
+          probe="$(python - <<'PY'
           import sqlite3, urllib.parse
           from pathlib import Path
           p = Path('dist/octoBBS-windows/data/sample.db').expanduser().resolve()
@@ -144,7 +144,10 @@ jobs:
                   c.close()
               except Exception as e:
                   print('FAIL', label, type(e).__name__, e, target)
-          PY
+PY
+)"
+          printf '%s\n' "$probe"
+          echo "::error title=db probe::$(printf '%s' "$probe" | tr -d '\r' | tr '\n' ' ')"
           cd dist/octoBBS-windows
           OCTOBBS_NO_BROWSER=1 ./octoBBS.exe serve --port 8901 >/tmp/windows.log 2>&1 &
           code=000

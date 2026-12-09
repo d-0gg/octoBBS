@@ -410,14 +410,29 @@ class Builder:
         }
 
 
-def open_readonly(path: str | Path) -> sqlite3.Connection:
-    resolved = Path(path).expanduser().resolve()
-    # SQLite wants forward slashes in a URI filename; on Windows the drive letter
-    # needs three slashes: file:///C:/data/octobbs.db
+def _readonly_uri(resolved: Path) -> str:
+    """A SQLite URI with mode=ro. Windows drive letters need file:///C:/... ."""
     posix = resolved.as_posix()
     prefix = "file:///" if len(posix) > 1 and posix[1] == ":" else "file:"
-    uri = prefix + urllib.parse.quote(posix, safe="/:") + "?mode=ro"
-    conn = sqlite3.connect(uri, uri=True, timeout=10)
+    return prefix + urllib.parse.quote(posix, safe="/:") + "?mode=ro"
+
+
+def open_readonly(path: str | Path) -> sqlite3.Connection:
+    resolved = Path(path).expanduser().resolve()
+    if resolved.exists():
+        try:
+            conn = sqlite3.connect(_readonly_uri(resolved), uri=True, timeout=10)
+            conn.execute("SELECT count(*) FROM sqlite_master").fetchone()
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA query_only = ON")
+            return conn
+        except sqlite3.Error:
+            # Some file systems and shells reject URI file names. Open the plain
+            # path instead; query_only still stops every write from this code.
+            pass
+    if not resolved.is_file():
+        raise FileNotFoundError(f"no database at {resolved}")
+    conn = sqlite3.connect(str(resolved), timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA query_only = ON")
     return conn
