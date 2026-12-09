@@ -111,7 +111,7 @@ jobs:
       - name: Freeze the Windows folder
         run: |
           if ! python tools/freeze.py --target windows --db data/sample.db --out dist >/tmp/freeze.log 2>&1; then
-            echo "::error title=windows freeze failed::$(tr '\n' ' ' < /tmp/freeze.log | tail -c 2500)"
+            echo "::error title=windows freeze failed::$(tr -d '\r' < /tmp/freeze.log | tr '\n' ' ' | tail -c 2500)"
             exit 1
           fi
           tail -3 /tmp/freeze.log
@@ -120,6 +120,8 @@ jobs:
       - name: Test the Windows executable
         run: |
           cd dist/octoBBS-windows
+          echo '--- plain python can open the bundled database ---'
+          python -c "from octobbs.db import open_readonly; c = open_readonly('data/sample.db'); print('articles', c.execute('select count(*) from articles').fetchone()[0])"
           OCTOBBS_NO_BROWSER=1 ./octoBBS.exe serve --port 8901 >/tmp/windows.log 2>&1 &
           code=000
           for i in $(seq 1 25); do
@@ -130,7 +132,7 @@ jobs:
           echo "home=$code"
           cat /tmp/windows.log
           if [ "$code" != "200" ]; then
-            echo "::error title=windows build failed::$(tr '\n' ' ' < /tmp/windows.log | tail -c 2500)"
+            echo "::error title=windows build failed::$(tr -d '\r' < /tmp/windows.log | tr '\n' ' ' | tail -c 2500)"
             exit 1
           fi
           curl -s -o /dev/null -w 'article=%{http_code}\n' http://127.0.0.1:8901/article/Shark
