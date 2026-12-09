@@ -122,32 +122,8 @@ jobs:
           echo '--- what the frozen folder holds ---'
           ls -l dist/octoBBS-windows | head -20
           ls -l dist/octoBBS-windows/data 2>&1 | head -10
-          echo '--- which form opens the bundled database ---'
-          probe="$(python - <<'PY'
-          import sqlite3, urllib.parse
-          from pathlib import Path
-          p = Path('dist/octoBBS-windows/data/sample.db').expanduser().resolve()
-          print('exists:', p.exists(), 'size:', p.stat().st_size if p.exists() else '-')
-          posix = p.as_posix()
-          print('posix:', posix)
-          forms = [
-              ('three slash', 'file:///' + urllib.parse.quote(posix, safe="/:") + '?mode=ro'),
-              ('plain file:', 'file:' + urllib.parse.quote(posix, safe="/:") + '?mode=ro'),
-              ('backslash', 'file:' + str(p).replace(chr(92), '/') + '?mode=ro'),
-              ('path only', str(p)),
-          ]
-          for label, target in forms:
-              try:
-                  c = sqlite3.connect(target, uri=target.startswith('file:'))
-                  n = c.execute('select count(*) from articles').fetchone()[0]
-                  print('OK  ', label, n, target)
-                  c.close()
-              except Exception as e:
-                  print('FAIL', label, type(e).__name__, e, target)
-PY
-)"
-          printf '%s\n' "$probe"
-          echo "::error title=db probe::$(printf '%s' "$probe" | tr -d '\r' | tr '\n' ' ')"
+          echo '--- database size ---'
+          ls -l dist/octoBBS-windows/data/sample.db 2>&1 | head -3
           cd dist/octoBBS-windows
           OCTOBBS_NO_BROWSER=1 ./octoBBS.exe serve --port 8901 >/tmp/windows.log 2>&1 &
           code=000
