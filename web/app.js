@@ -5,7 +5,9 @@
 (() => {
   "use strict";
 
+  const ROWS_PER_JUMP = 8;
   const rows = Array.from(document.querySelectorAll("[data-row]"));
+  const scroller = document.querySelector("[data-scroll]");
   const autoSelect = document.querySelector("[data-autoselect]");
   const pageSwatch = document.querySelector("#main[data-swatch]");
   const pageSwatchUrl = pageSwatch ? pageSwatch.getAttribute("data-swatch") : "";
@@ -178,6 +180,14 @@
     return index >= 0 ? rows[index] : null;
   }
 
+  /* Scroll the glass by most of a screen. Used when the page has no selection
+     bar, such as the middle of an article. */
+  function scrollPage(direction) {
+    if (!scroller) return;
+    const step = Math.max(240, Math.round(scroller.clientHeight * 0.82));
+    scroller.scrollBy(0, step * direction);
+  }
+
   function goBack() {
     const referrer = document.referrer;
     if (history.length > 1 && referrer && referrer.startsWith(location.origin)) {
@@ -243,6 +253,14 @@
     } else if (event.key === "End") {
       event.preventDefault();
       paint(rows.length - 1);
+    } else if (event.key === "PageDown" || event.key === "PageUp" || event.key === " ") {
+      event.preventDefault();
+      const step = event.key === "PageUp" || event.shiftKey ? -1 : 1;
+      if (index >= 0) {
+        paint(index + step * ROWS_PER_JUMP);
+      } else {
+        scrollPage(step);
+      }
     } else if (event.key === "Enter") {
       const row = selected();
       if (row) {

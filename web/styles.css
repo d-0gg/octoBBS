@@ -73,9 +73,15 @@ html {
   scrollbar-width: thin;
 }
 
+/* The tube takes the window height and the text scrolls inside the glass, so
+   the frame never slides off a short screen and a long page never moves it. */
 body {
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  height: 100dvh;
   margin: 0;
-  min-height: 100vh;
+  overflow: hidden;
   background:
     radial-gradient(70% 38% at 50% 0%, rgba(150, 178, 214, 0.075), transparent 70%),
     var(--night);
@@ -168,14 +174,21 @@ input {
 /* ---------- the tube ---------- */
 
 .stage {
+  display: flex;
   width: 100%;
   max-width: 1060px;
-  margin: 0 auto;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 920px;
   padding: 30px 24px 44px;
 }
 
 .bezel {
   position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
   padding: 15px;
   border: 1px solid rgba(0, 0, 0, 0.34);
   border-radius: 44px;
@@ -198,7 +211,11 @@ input {
 }
 
 .screen {
+  --pad-x: clamp(20px, 4.2vw, 54px);
   position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid #6d6470;
   border-radius: 30px;
@@ -248,8 +265,26 @@ input {
 .screen-content {
   position: relative;
   z-index: 3;
-  padding: 22px clamp(20px, 4.2vw, 54px) 18px;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 22px var(--pad-x) 18px;
   text-shadow: 0 0 9px rgba(226, 236, 248, 0.16);
+}
+
+/* The scroller reaches the glass edge, so its bar sits on the frame and not in
+   the middle of the text. Its gutter is always reserved, so the text does not
+   shift when a page grows past one screen. */
+.screen-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 calc(var(--pad-x) * -1);
+  padding: 0 var(--pad-x);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 /* ---------- chrome and status ---------- */
@@ -428,6 +463,16 @@ input {
 
 /* ---------- home ---------- */
 
+/* The glass keeps one height, so a short page sits in the middle of it and
+   does not leave a dead band under the text. */
+.home-page,
+.notfound-page {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+}
+
 .home {
   width: min(720px, 100%);
   margin: 0 auto;
@@ -565,6 +610,13 @@ input {
   flex-direction: column;
   gap: 2px;
   margin: 16px 0;
+}
+
+/* A row that scrolls into view keeps a little air from the dotted rules. */
+.menu-row,
+.list-row,
+.result-row {
+  scroll-margin-block: 18px;
 }
 
 .list-row {
@@ -1231,6 +1283,86 @@ input {
 
 /* ---------- responsive ---------- */
 
+/* Short windows: the chrome thins out and the rows tighten, so a low screen
+   shows the same page in the same place instead of a long slide. */
+@media (max-height: 780px) {
+  .stage {
+    padding: 14px 16px 16px;
+  }
+  .screen-content {
+    padding: 14px var(--pad-x) 12px;
+  }
+  .page-head {
+    margin: 14px 0 10px;
+  }
+  .home .loadline {
+    margin-top: 12px;
+  }
+  .tagline {
+    margin: 6px 0 12px;
+  }
+  .sample-note {
+    margin-top: 14px;
+  }
+  .article-head {
+    margin: 10px 0 14px;
+  }
+  .footer-rule {
+    margin-top: 14px;
+  }
+  .menu-row {
+    min-height: 40px;
+    font-size: clamp(22px, 3vw, 27px);
+  }
+  .list-row {
+    min-height: 34px;
+  }
+}
+
+@media (max-height: 560px) {
+  .stage {
+    padding: 6px 10px 8px;
+  }
+  .bezel {
+    padding: 8px;
+    border-radius: 26px;
+  }
+  .bezel::before {
+    inset: 4px;
+    border-radius: 22px;
+  }
+  .screen {
+    border-radius: 19px;
+  }
+  .screen-content {
+    padding: 9px var(--pad-x) 8px;
+  }
+  .star-title {
+    font-size: 22px;
+  }
+  .home .loadline {
+    margin-top: 8px;
+    font-size: 18px;
+  }
+  .tagline {
+    margin: 4px 0 8px;
+    font-size: 12px;
+  }
+  .menu-row {
+    min-height: 33px;
+    font-size: 20px;
+  }
+  .article-title {
+    font-size: 30px;
+  }
+  .plate img {
+    max-height: 220px;
+  }
+  .footer-rule {
+    margin-top: 8px;
+  }
+}
+
 @media (max-width: 700px) {
   .stage {
     padding: 12px 9px 22px;
@@ -1245,9 +1377,10 @@ input {
   }
   .screen {
     border-radius: 21px;
+    --pad-x: 14px;
   }
   .screen-content {
-    padding: 15px 14px 13px;
+    padding: 15px var(--pad-x) 13px;
   }
   .chrome {
     font-size: 16px;
@@ -1376,8 +1509,11 @@ input {
   .screen {
     border-radius: 12px;
   }
+  .screen {
+    --pad-x: 8px;
+  }
   .screen-content {
-    padding: 9px 8px;
+    padding: 9px var(--pad-x);
   }
   .chrome {
     gap: 4px;

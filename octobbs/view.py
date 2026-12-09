@@ -113,9 +113,11 @@ def layout(
           </div>
         </header>
         <div class="dotrule" aria-hidden="true"></div>
+        <div class="screen-scroll" data-scroll>
         <main id="main" class="{page_class}"{swatch_attr}>
 {body}
         </main>
+        </div>
         <div class="dotrule footer-rule" aria-hidden="true"></div>
         <footer class="statusbar">
           <span class="status">?{esc(status)}</span><span class="cursor" aria-hidden="true"></span>
@@ -676,7 +678,8 @@ def empty_library() -> str:
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>octoBBS / no database</title><link rel="stylesheet" href="/static/styles.css?v=1.0.8"></head>
 <body><div class="stage"><div class="bezel"><div class="screen"><div class="screen-content">
+<div class="screen-scroll" data-scroll>
 <main id="main" class="home-page"><section class="home"><h1 class="star-title">**** OCTOBBS V1 ****</h1>
 <p class="loadline">LOAD"MARINE LIFE",8,1</p><p class="notfound-line">?NO DATABASE.</p>
 <p class="page-note">Build the sample first:</p><pre class="code">python3 octobbs.py sample</pre>
-</section></main></div></div></div></div></body></html>"""
+</section></main></div></div></div></div></div></body></html>"""
