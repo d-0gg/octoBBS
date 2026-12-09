@@ -374,19 +374,27 @@ prints the `apt` line to run when one is missing. Outputs land in `dist/`:
   `./octobbs.sh`; `octobbs.desktop` and `octobbs.png` add a menu entry (see
   `INSTALL.txt` in the folder). Copy the folder anywhere; the launcher finds
   its own data.
+- `dist/octoBBS-windows/` plus `dist/octoBBS-windows-<version>.zip` — run
+  `octobbs.bat` or `octoBBS.exe`. It needs no Python; Windows shows an
+  unsigned-publisher warning, so use "More info", then "Run anyway".
 
-`tools/freeze_linux.py` is an optional extra: it packs the same folder with
-PyInstaller so the target machine needs no Python at all.
+`tools/freeze.py` packs the same folder with PyInstaller so the target machine
+needs no Python at all. It builds the Windows executable:
 
 ```sh
-python3 -m pip install pyinstaller
-python3 tools/freeze_linux.py --db data/octobbs.db --out dist
+python -m pip install pyinstaller
+python tools/freeze.py --target windows --db data/sample.db --out dist
 ```
 
-PyInstaller does not cross-compile, so run it on Linux. Use a Debian or Ubuntu
-release at least as old as the target machine. This path is **not tested**: a
-first attempt from a GitHub runner loaded two different SQLite libraries and
-the result failed with `disk I/O error` when it opened the database.
+Output: `dist/octoBBS-windows/` with `octoBBS.exe` and `octobbs.bat`, plus
+`dist/octoBBS-windows-<version>.zip`, icon from `web/octobbs.ico`. The
+`windows` job in `.github/workflows/bundles.yml` builds this on a Windows runner
+and starts the program to check the pages before it uploads the file.
+
+PyInstaller does not cross-compile: run it on the system you build for. Use
+`--target linux` for a Linux folder with no Python, but that path is **not
+tested**: a first attempt from a Linux runner loaded two different SQLite
+libraries and failed with `disk I/O error` when it opened the database.
 
 The tool refuses a database whose edition is `sample`, so a release cannot ship
 the sample by accident. `--smoke --out dist-smoke` overrides that for a layout

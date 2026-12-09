@@ -1,8 +1,11 @@
 name: Build desktop bundles
 
-# Builds the macOS app and the Linux folder from the sample database and attaches
-# both files to the v1.0.9 release. The bundles are plain Python plus data, so
-# one Linux runner can build both: the app icon comes from web/octobbs.icns.
+# Builds the macOS app, the Linux folder and the Windows executable from the
+# sample database, then attaches the three files to the v1.0.9 release.
+#
+# The macOS and Linux bundles are plain Python plus data, so one Linux runner
+# builds both. The Windows executable is frozen with PyInstaller on a Windows
+# runner, because PyInstaller cannot cross-compile.
 
 on:
   workflow_dispatch:
@@ -12,11 +15,12 @@ on:
 permissions:
   contents: write
 
+env:
+  RELEASE_ID: "474366946"
+
 jobs:
   bundles:
     runs-on: ubuntu-22.04
-    env:
-      RELEASE_ID: "474366946"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -86,3 +90,77 @@ jobs:
               "https://uploads.github.com/repos/d-0gg/octoBBS/releases/${RELEASE_ID}/assets?name=${name}"
             echo
           done
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pyinstaller
+
+      - name: Build the sample database
+        run: python octobbs.py sample
+
+      - name: Freeze the Windows folder
+        run: |
+          if ! python tools/freeze.py --target windows --db data/sample.db --out dist >/tmp/freeze.log 2>&1; then
+            echo "::error title=windows freeze failed::$(tr '\n' ' ' < /tmp/freeze.log | tail -c 2500)"
+            exit 1
+          fi
+          tail -3 /tmp/freeze.log
+          ls -l dist
+
+      - name: Test the Windows executable
+        run: |
+          cd dist/octoBBS-windows
+          OCTOBBS_NO_BROWSER=1 ./octoBBS.exe serve --port 8901 >/tmp/windows.log 2>&1 &
+          code=000
+          for i in $(seq 1 25); do
+            sleep 1
+            code="$(curl -s -o /tmp/home.html -w '%{http_code}' http://127.0.0.1:8901/ || true)"
+            [ "$code" = "200" ] && break
+          done
+          echo "home=$code"
+          cat /tmp/windows.log
+          if [ "$code" != "200" ]; then
+            echo "::error title=windows build failed::$(tr '\n' ' ' < /tmp/windows.log | tail -c 2500)"
+            exit 1
+          fi
+          curl -s -o /dev/null -w 'article=%{http_code}\n' http://127.0.0.1:8901/article/Shark
+          curl -s -o /dev/null -w 'search=%{http_code}\n' 'http://127.0.0.1:8901/search?q=shark'
+          grep -o 'OF [0-9]* DOWNLOADED' /tmp/home.html | head -1
+
+      - name: Attach the Windows file to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="octoBBS-windows-$(python -c 'import octobbs; print(octobbs.__version__)').zip"
+          file="dist/${name}"
+          ls -l "$file"
+          old_id="$(curl -s \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/d-0gg/octoBBS/releases/${RELEASE_ID}/assets" \
+            | NAME="$name" python -c 'import json,os,sys; n=os.environ["NAME"]; print(next((str(a["id"]) for a in json.load(sys.stdin) if a["name"]==n), ""))')"
+          if [ -n "$old_id" ]; then
+            echo "replacing asset $old_id"
+            curl -sS --fail-with-body -X DELETE \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/d-0gg/octoBBS/releases/assets/${old_id}" >/dev/null
+          fi
+          echo "uploading $name"
+          curl -sS --fail-with-body -X POST \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/zip" \
+            --data-binary "@${file}" \
+            "https://uploads.github.com/repos/d-0gg/octoBBS/releases/${RELEASE_ID}/assets?name=${name}"
+          echo

@@ -412,7 +412,11 @@ class Builder:
 
 def open_readonly(path: str | Path) -> sqlite3.Connection:
     resolved = Path(path).expanduser().resolve()
-    uri = "file:" + urllib.parse.quote(str(resolved), safe="/:") + "?mode=ro"
+    # SQLite wants forward slashes in a URI filename; on Windows the drive letter
+    # needs three slashes: file:///C:/data/octobbs.db
+    posix = resolved.as_posix()
+    prefix = "file:///" if len(posix) > 1 and posix[1] == ":" else "file:"
+    uri = prefix + urllib.parse.quote(posix, safe="/:") + "?mode=ro"
     conn = sqlite3.connect(uri, uri=True, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA query_only = ON")
