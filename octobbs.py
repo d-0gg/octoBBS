@@ -8,8 +8,8 @@ import sys
 from pathlib import Path
 
 if getattr(sys, "frozen", False):
-    # PyInstaller build: the code, web assets and database sit beside the program.
-    ROOT = Path(sys._MEIPASS)
+    # PyInstaller build: the web pages and the database sit beside the program.
+    ROOT = Path(sys.executable).resolve().parent
 else:
     ROOT = Path(__file__).resolve().parent
 

@@ -15,7 +15,6 @@ the system you build for.
 from __future__ import annotations
 
 import argparse
-import os
 import shutil
 import subprocess
 import sys
@@ -120,16 +119,8 @@ def build(target: str, db: Path, media: Path, out: Path) -> tuple[Path, Path]:
     if archive.exists():
         archive.unlink()
 
-    separator = ";" if os.name == "nt" else ":"
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        add_data = [(ROOT / "web", "web"), (db, f"data/{db.name}")]
-        if media.exists():
-            add_data.append((media, "data/media"))
-        catalog_file = ROOT / "data" / "catalog.txt"
-        if catalog_file.exists():
-            add_data.append((catalog_file, "data"))
-
         command = [
             sys.executable,
             "-m",
@@ -151,8 +142,6 @@ def build(target: str, db: Path, media: Path, out: Path) -> tuple[Path, Path]:
         icon = ROOT / "web" / "octobbs.ico"
         if target == "windows" and icon.exists():
             command += ["--icon", str(icon)]
-        for source, destination in add_data:
-            command += ["--add-data", f"{source}{separator}{destination}"]
         command.append(str(ROOT / "octobbs.py"))
         subprocess.run(command, check=True)
 
@@ -162,6 +151,17 @@ def build(target: str, db: Path, media: Path, out: Path) -> tuple[Path, Path]:
                 shutil.rmtree(folder)
             built.rename(folder)
 
+    # Plain copies, so the program finds its pages and database beside itself.
+    shutil.copytree(ROOT / "web", folder / "web")
+    data_dir = folder / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(db, data_dir / db.name)
+    if media.exists():
+        shutil.copytree(media, data_dir / "media")
+    catalog_file = ROOT / "data" / "catalog.txt"
+    if catalog_file.exists():
+        shutil.copy2(catalog_file, data_dir / "catalog.txt")
+
     if target == "linux":
         launcher = folder / "octobbs.sh"
         launcher.write_text(LINUX_LAUNCHER, encoding="utf-8")
@@ -169,8 +169,7 @@ def build(target: str, db: Path, media: Path, out: Path) -> tuple[Path, Path]:
     else:
         (folder / "octobbs.bat").write_text(WINDOWS_LAUNCHER, encoding="utf-8")
     (folder / "INSTALL.txt").write_text(INSTALL[target], encoding="utf-8")
-    icon_png = folder / "octobbs.png"
-    shutil.copy2(ROOT / "web" / "mascot.png", icon_png)
+    shutil.copy2(ROOT / "web" / "mascot.png", folder / "octobbs.png")
     (folder / "data" / "EDITION.txt").write_text(
         f"octoBBS {CODE_VERSION}\nbuilt from: {db.name}\n", encoding="utf-8"
     )
