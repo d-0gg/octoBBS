@@ -119,9 +119,10 @@ jobs:
 
       - name: Test the Windows executable
         run: |
-          cd dist/octoBBS-windows
           echo '--- plain python can open the bundled database ---'
-          python -c "from octobbs.db import open_readonly; c = open_readonly('data/sample.db'); print('articles', c.execute('select count(*) from articles').fetchone()[0])"
+          python -c "from octobbs.db import open_readonly; c = open_readonly('dist/octoBBS-windows/data/sample.db'); print('articles', c.execute('select count(*) from articles').fetchone()[0])" \
+            || echo "::error title=plain database open failed::the URI form needs a look"
+          cd dist/octoBBS-windows
           OCTOBBS_NO_BROWSER=1 ./octoBBS.exe serve --port 8901 >/tmp/windows.log 2>&1 &
           code=000
           for i in $(seq 1 25); do
